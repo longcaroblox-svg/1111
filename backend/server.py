@@ -32,19 +32,18 @@ api_router = APIRouter(prefix="/api")
 
 # TikTok TTS Configuration
 TIKTOK_SESSION_ID = os.environ.get('TIKTOK_SESSION_ID', 'ca3078d6644d3b09ec9806c310a799ab')
-TIKTOK_API_URL = "https://api16-normal-useast5.us.tiktokv.com/media/api/text/speech/invoke"
+TIKTOK_API_BASE_URL = "https://api16-normal-useast5.us.tiktokv.com/media/api/text/speech/invoke/"
 
 # Audio storage directory
 AUDIO_DIR = ROOT_DIR / "audio_files"
 AUDIO_DIR.mkdir(exist_ok=True)
 
-# Vietnamese voices configuration
+# Vietnamese voices configuration - using actual TikTok voice IDs
 VIETNAMESE_VOICES = [
-    {"id": "vi_001", "name": "Nữ Miền Bắc", "gender": "female", "region": "north"},
-    {"id": "vi_002", "name": "Nữ Miền Nam", "gender": "female", "region": "south"},
-    {"id": "vi_003", "name": "Nữ Trẻ Em", "gender": "female", "region": "youth"},
-    {"id": "vi_fw_001", "name": "Nữ Chuyên Nghiệp", "gender": "female", "region": "professional"},
-    {"id": "vi_male_001", "name": "Nam Miền Bắc", "gender": "male", "region": "north"},
+    {"id": "vi_001", "name": "Nữ Miền Bắc 1", "gender": "female", "region": "north"},
+    {"id": "vi_002", "name": "Nữ Miền Nam 1", "gender": "female", "region": "south"},
+    {"id": "vi_003", "name": "Nữ Miền Bắc 2", "gender": "female", "region": "north"},
+    {"id": "vi_004", "name": "Nam Miền Bắc", "gender": "male", "region": "north"},
 ]
 
 # Thread pool for blocking operations
