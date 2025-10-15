@@ -119,9 +119,15 @@ class TikTokTTSAPITester:
                 if all(field in data for field in required_fields):
                     # Test if audio file is accessible
                     audio_url = f"{self.base_url}{data['file_url']}"
-                    audio_response = requests.head(audio_url, timeout=10)
+                    audio_response = requests.get(audio_url, timeout=10)
                     
                     if audio_response.status_code == 200:
+                        # Check if response contains actual audio or error message
+                        content = audio_response.text[:100] if len(audio_response.content) < 1000 else "Audio content"
+                        if "Couldn't load speech" in content or "error" in content.lower():
+                            self.log_test("Single TTS Generation", False, 
+                                        f"TikTok API error in audio: {content}")
+                            return None
                         self.log_test("Single TTS Generation", True, 
                                     f"Audio generated: {data['filename']}, Voice: {data['voice_name']}")
                         return data
