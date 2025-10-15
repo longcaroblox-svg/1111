@@ -32,7 +32,17 @@ api_router = APIRouter(prefix="/api")
 
 # TikTok TTS Configuration
 TIKTOK_SESSION_ID = os.environ.get('TIKTOK_SESSION_ID', 'ca3078d6644d3b09ec9806c310a799ab')
-TIKTOK_API_BASE_URL = "https://api16-normal-useast5.us.tiktokv.com/media/api/text/speech/invoke/"
+
+# List of TikTok API URLs to try (from Steve0929/tiktok-tts repo)
+TIKTOK_API_URLS = [
+    "https://api16-normal-c-useast1a.tiktokv.com/media/api/text/speech/invoke",
+    "https://api16-normal-useast5.us.tiktokv.com/media/api/text/speech/invoke",
+    "https://api16-core-c-useast1a.tiktokv.com/media/api/text/speech/invoke",
+    "https://api16-core.tiktokv.com/media/api/text/speech/invoke",
+    "https://api16-core-useast5.us.tiktokv.com/media/api/text/speech/invoke",
+]
+
+TIKTOK_API_BASE_URL = TIKTOK_API_URLS[0]  # Start with first URL
 
 # Audio storage directory
 AUDIO_DIR = ROOT_DIR / "audio_files"
