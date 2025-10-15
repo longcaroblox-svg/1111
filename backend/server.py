@@ -38,12 +38,10 @@ TIKTOK_API_BASE_URL = "https://api16-normal-useast5.us.tiktokv.com/media/api/tex
 AUDIO_DIR = ROOT_DIR / "audio_files"
 AUDIO_DIR.mkdir(exist_ok=True)
 
-# Vietnamese voices configuration - using actual TikTok voice IDs
+# Vietnamese voices configuration - using actual TikTok voice IDs from Steve0929 repo
 VIETNAMESE_VOICES = [
-    {"id": "vi_001", "name": "Nữ Miền Bắc 1", "gender": "female", "region": "north"},
-    {"id": "vi_002", "name": "Nữ Miền Nam 1", "gender": "female", "region": "south"},
-    {"id": "vi_003", "name": "Nữ Miền Bắc 2", "gender": "female", "region": "north"},
-    {"id": "vi_004", "name": "Nam Miền Bắc", "gender": "male", "region": "north"},
+    {"id": "BV074_streaming", "name": "Nữ Tiếng Việt", "gender": "female", "region": "vietnam"},
+    {"id": "BV075_streaming", "name": "Nam Tiếng Việt", "gender": "male", "region": "vietnam"},
 ]
 
 # Thread pool for blocking operations
