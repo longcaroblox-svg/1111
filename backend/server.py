@@ -77,43 +77,58 @@ class BatchAudioResponse(BaseModel):
     total: int
 
 def call_tiktok_tts_api(text: str, voice_id: str) -> bytes:
-    """Call TikTok TTS API and return audio bytes"""
-    import urllib.parse
+    """Call TikTok TTS API and return audio bytes - Based on Steve0929/tiktok-tts"""
     
-    # URL encode the text
-    req_text = urllib.parse.quote(text)
+    # Prepare text like the original package does
+    # Replace special characters
+    prepared_text = text.replace('+', 'plus')
+    prepared_text = prepared_text.replace('&', 'and')
+    prepared_text = prepared_text.replace(' ', '+')
     
     # Construct the URL with query parameters
-    url = f"{TIKTOK_API_BASE_URL}?text_speaker={voice_id}&req_text={req_text}&speaker_map_type=0&aid=1233"
+    url = f"{TIKTOK_API_BASE_URL}?text_speaker={voice_id}&req_text={prepared_text}&speaker_map_type=0&aid=1233"
     
     headers = {
-        "User-Agent": "com.zhiliaoapp.musically/2022600030 (Linux; U; Android 7.1.2; en_US; vivo 1818; Build/N2G47H;tt-ok/3.12.13.1)",
-        "Cookie": f"sessionid={TIKTOK_SESSION_ID}"
+        "User-Agent": "com.zhiliaoapp.musically/2022600030 (Linux; U; Android 7.1.2; es_ES; SM-G988N; Build/NRD90M;tt-ok/3.12.13.1)",
+        "Cookie": f"sessionid={TIKTOK_SESSION_ID}",
+        "Accept-Encoding": "gzip,deflate,compress"
     }
     
     try:
+        # POST request with NO body (null), just query params like the original
         response = requests.post(
             url,
+            data=None,
             headers=headers,
             timeout=30
         )
         
         if response.status_code == 200:
-            # Try to parse as JSON first (base64 response)
-            try:
-                data = response.json()
-                if 'data' in data and 'v_str' in data['data']:
-                    # Base64 encoded audio
-                    audio_base64 = data['data']['v_str']
-                    return base64.b64decode(audio_base64)
-                elif 'vstr' in data['data']:
-                    audio_base64 = data['data']['vstr']
-                    return base64.b64decode(audio_base64)
-            except:
-                # Binary response
-                return response.content
+            data = response.json()
+            status_code = data.get('status_code', -1)
+            
+            # Handle status codes like the original package
+            if status_code == 1:
+                raise Exception("TikTok session id might be invalid or expired. Try getting a new one.")
+            elif status_code == 2:
+                raise Exception("The provided text is too long.")
+            elif status_code == 4:
+                raise Exception("Invalid speaker, please check the list of valid speaker values.")
+            elif status_code == 5:
+                raise Exception("No session id found.")
+            elif status_code != 0:
+                raise Exception(f"Unknown TikTok API error. status_code: {status_code}")
+            
+            # Get the base64 encoded audio
+            if 'data' in data and 'v_str' in data['data']:
+                audio_base64 = data['data']['v_str']
+                return base64.b64decode(audio_base64)
+            else:
+                raise Exception("No audio data in response")
         else:
-            raise Exception(f"TikTok API error: {response.status_code} - {response.text}")
+            raise Exception(f"TikTok API HTTP error: {response.status_code}")
+    except requests.exceptions.RequestException as e:
+        raise Exception(f"Failed to connect to TikTok API: {str(e)}")
     except Exception as e:
         raise Exception(f"Failed to generate TTS: {str(e)}")
 
