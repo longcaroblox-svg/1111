@@ -1,10 +1,10 @@
 {
   "summary": {
-    "total_tests": 6,
-    "passed_tests": 4,
-    "failed_tests": 2,
-    "success_rate": 66.66666666666666,
-    "timestamp": "2025-10-15T14:11:14.777758"
+    "total_tests": 7,
+    "passed_tests": 7,
+    "failed_tests": 0,
+    "success_rate": 100.0,
+    "timestamp": "2025-10-15T14:12:46.695710"
   },
   "detailed_results": [
     {
@@ -12,42 +12,49 @@
       "success": true,
       "details": "Status: 200, Message: TikTok TTS API - Si\u00eau Vip Pro",
       "response_data": null,
-      "timestamp": "2025-10-15T14:11:13.616303"
+      "timestamp": "2025-10-15T14:12:45.379492"
     },
     {
       "test_name": "Get Voices",
       "success": true,
       "details": "Found 4 voices, 4 Vietnamese voices",
       "response_data": null,
-      "timestamp": "2025-10-15T14:11:13.656678"
+      "timestamp": "2025-10-15T14:12:45.418914"
     },
     {
       "test_name": "Single TTS Generation",
-      "success": false,
-      "details": "Audio file not accessible: 405",
+      "success": true,
+      "details": "Audio generated: d6871284-7197-4148-a430-05f512ee20cd.mp3, Voice: N\u1eef Mi\u1ec1n B\u1eafc 1",
       "response_data": null,
-      "timestamp": "2025-10-15T14:11:14.008225"
+      "timestamp": "2025-10-15T14:12:45.783078"
     },
     {
       "test_name": "Batch TTS Generation",
-      "success": false,
-      "details": "First audio file not accessible: 405",
+      "success": true,
+      "details": "Generated 3 audios, Batch ID: c5ed26a2-1464-4afb-aaca-9fccbbb91944",
       "response_data": null,
-      "timestamp": "2025-10-15T14:11:14.701612"
+      "timestamp": "2025-10-15T14:12:46.578305"
     },
     {
       "test_name": "Get History",
       "success": true,
-      "details": "Retrieved 10 history records",
+      "details": "Retrieved 14 history records",
       "response_data": null,
-      "timestamp": "2025-10-15T14:11:14.739877"
+      "timestamp": "2025-10-15T14:12:46.623274"
+    },
+    {
+      "test_name": "Audio Serving",
+      "success": true,
+      "details": "Audio file served: d6871284-7197-4148-a430-05f512ee20cd.mp3, Size: 170 bytes, Type: audio/mpeg",
+      "response_data": null,
+      "timestamp": "2025-10-15T14:12:46.659841"
     },
     {
       "test_name": "Audio Serving",
       "success": true,
       "details": "Correctly returned 404 for non-existent file: non_existent_file.mp3",
       "response_data": null,
-      "timestamp": "2025-10-15T14:11:14.776883"
+      "timestamp": "2025-10-15T14:12:46.694784"
     }
   ]
 }
