@@ -80,22 +80,22 @@ class BatchAudioResponse(BaseModel):
 
 def call_tiktok_tts_api(text: str, voice_id: str) -> bytes:
     """Call TikTok TTS API and return audio bytes"""
-    headers = {
-        "Cookie": f"sessionid={TIKTOK_SESSION_ID}",
-        "Content-Type": "application/json",
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-    }
+    import urllib.parse
     
-    payload = {
-        "text": text,
-        "voice": voice_id,
-        "format": "mp3"
+    # URL encode the text
+    req_text = urllib.parse.quote(text)
+    
+    # Construct the URL with query parameters
+    url = f"{TIKTOK_API_BASE_URL}?text_speaker={voice_id}&req_text={req_text}&speaker_map_type=0&aid=1233"
+    
+    headers = {
+        "User-Agent": "com.zhiliaoapp.musically/2022600030 (Linux; U; Android 7.1.2; en_US; vivo 1818; Build/N2G47H;tt-ok/3.12.13.1)",
+        "Cookie": f"sessionid={TIKTOK_SESSION_ID}"
     }
     
     try:
         response = requests.post(
-            TIKTOK_API_URL,
-            json=payload,
+            url,
             headers=headers,
             timeout=30
         )
@@ -108,13 +108,14 @@ def call_tiktok_tts_api(text: str, voice_id: str) -> bytes:
                     # Base64 encoded audio
                     audio_base64 = data['data']['v_str']
                     return base64.b64decode(audio_base64)
-                elif 'audio_base64' in data:
-                    return base64.b64decode(data['audio_base64'])
+                elif 'vstr' in data['data']:
+                    audio_base64 = data['data']['vstr']
+                    return base64.b64decode(audio_base64)
             except:
                 # Binary response
                 return response.content
         else:
-            raise Exception(f"TikTok API error: {response.status_code}")
+            raise Exception(f"TikTok API error: {response.status_code} - {response.text}")
     except Exception as e:
         raise Exception(f"Failed to generate TTS: {str(e)}")
 
