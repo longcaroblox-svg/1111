@@ -19,7 +19,7 @@ const API = `${BACKEND_URL}/api`;
 const TTSStudio = () => {
   const navigate = useNavigate();
   const [voices, setVoices] = useState([]);
-  const [selectedVoice, setSelectedVoice] = useState('vi_001');
+  const [selectedVoice, setSelectedVoice] = useState('BV074_streaming');
   const [speed, setSpeed] = useState(1.0);
   const [text, setText] = useState('');
   const [batchTexts, setBatchTexts] = useState(['', '', '']);
