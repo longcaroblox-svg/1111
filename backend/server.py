@@ -1,4 +1,5 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException, BackgroundTasks
+from fastapi.responses import FileResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,10 +7,14 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from typing import List, Optional
 import uuid
 from datetime import datetime, timezone
-
+import requests
+import base64
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
+import json
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -25,46 +30,250 @@ app = FastAPI()
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
+# TikTok TTS Configuration
+TIKTOK_SESSION_ID = os.environ.get('TIKTOK_SESSION_ID', 'ca3078d6644d3b09ec9806c310a799ab')
+TIKTOK_API_URL = "https://api16-normal-useast5.us.tiktokv.com/media/api/text/speech/invoke"
+
+# Audio storage directory
+AUDIO_DIR = ROOT_DIR / "audio_files"
+AUDIO_DIR.mkdir(exist_ok=True)
+
+# Vietnamese voices configuration
+VIETNAMESE_VOICES = [
+    {"id": "vi_001", "name": "Nữ Miền Bắc", "gender": "female", "region": "north"},
+    {"id": "vi_002", "name": "Nữ Miền Nam", "gender": "female", "region": "south"},
+    {"id": "vi_003", "name": "Nữ Trẻ Em", "gender": "female", "region": "youth"},
+    {"id": "vi_fw_001", "name": "Nữ Chuyên Nghiệp", "gender": "female", "region": "professional"},
+    {"id": "vi_male_001", "name": "Nam Miền Bắc", "gender": "male", "region": "north"},
+]
+
+# Thread pool for blocking operations
+executor = ThreadPoolExecutor(max_workers=5)
 
 # Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
+class TTSRequest(BaseModel):
+    text: str
+    voice_id: str = "vi_001"
+    speed: float = 1.0  # 0.5 to 2.0
+    
+class BatchTTSRequest(BaseModel):
+    texts: List[str]
+    voice_id: str = "vi_001"
+    speed: float = 1.0
+
+class AudioRecord(BaseModel):
+    model_config = ConfigDict(extra="ignore")
     
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    text: str
+    voice_id: str
+    voice_name: str
+    speed: float
+    filename: str
+    file_url: str
+    duration: Optional[float] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class BatchAudioResponse(BaseModel):
+    batch_id: str
+    audios: List[AudioRecord]
+    total: int
 
-# Add your routes to the router instead of directly to app
+def call_tiktok_tts_api(text: str, voice_id: str) -> bytes:
+    """Call TikTok TTS API and return audio bytes"""
+    headers = {
+        "Cookie": f"sessionid={TIKTOK_SESSION_ID}",
+        "Content-Type": "application/json",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+    }
+    
+    payload = {
+        "text": text,
+        "voice": voice_id,
+        "format": "mp3"
+    }
+    
+    try:
+        response = requests.post(
+            TIKTOK_API_URL,
+            json=payload,
+            headers=headers,
+            timeout=30
+        )
+        
+        if response.status_code == 200:
+            # Try to parse as JSON first (base64 response)
+            try:
+                data = response.json()
+                if 'data' in data and 'v_str' in data['data']:
+                    # Base64 encoded audio
+                    audio_base64 = data['data']['v_str']
+                    return base64.b64decode(audio_base64)
+                elif 'audio_base64' in data:
+                    return base64.b64decode(data['audio_base64'])
+            except:
+                # Binary response
+                return response.content
+        else:
+            raise Exception(f"TikTok API error: {response.status_code}")
+    except Exception as e:
+        raise Exception(f"Failed to generate TTS: {str(e)}")
+
+def adjust_audio_speed(audio_bytes: bytes, speed: float) -> bytes:
+    """Adjust audio speed using ffmpeg (simplified - just return original for now)"""
+    # For MVP, we'll return original audio
+    # In production, you'd use pydub or ffmpeg to adjust speed
+    return audio_bytes
+
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "TikTok TTS API - Siêu Vip Pro"}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
+@api_router.get("/voices")
+async def get_voices():
+    """Get list of Vietnamese voices"""
+    return {"voices": VIETNAMESE_VOICES}
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
+@api_router.post("/tts", response_model=AudioRecord)
+async def generate_tts(request: TTSRequest, background_tasks: BackgroundTasks):
+    """Generate TTS audio from text"""
+    try:
+        # Call TikTok TTS API in thread pool
+        loop = asyncio.get_event_loop()
+        audio_bytes = await loop.run_in_executor(
+            executor,
+            call_tiktok_tts_api,
+            request.text,
+            request.voice_id
+        )
+        
+        # Adjust speed if needed
+        if request.speed != 1.0:
+            audio_bytes = await loop.run_in_executor(
+                executor,
+                adjust_audio_speed,
+                audio_bytes,
+                request.speed
+            )
+        
+        # Save audio file
+        audio_id = str(uuid.uuid4())
+        filename = f"{audio_id}.mp3"
+        filepath = AUDIO_DIR / filename
+        
+        with open(filepath, 'wb') as f:
+            f.write(audio_bytes)
+        
+        # Get voice name
+        voice_name = next((v['name'] for v in VIETNAMESE_VOICES if v['id'] == request.voice_id), "Unknown")
+        
+        # Create audio record
+        audio_record = AudioRecord(
+            id=audio_id,
+            text=request.text[:100],  # Store first 100 chars
+            voice_id=request.voice_id,
+            voice_name=voice_name,
+            speed=request.speed,
+            filename=filename,
+            file_url=f"/api/audio/{filename}"
+        )
+        
+        # Save to MongoDB
+        doc = audio_record.model_dump()
+        doc['created_at'] = doc['created_at'].isoformat()
+        await db.audio_records.insert_one(doc)
+        
+        return audio_record
+        
+    except Exception as e:
+        logging.error(f"TTS generation failed: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.post("/tts/batch", response_model=BatchAudioResponse)
+async def generate_batch_tts(request: BatchTTSRequest):
+    """Generate multiple TTS audios from batch texts"""
+    try:
+        batch_id = str(uuid.uuid4())
+        audios = []
+        
+        # Process each text
+        for idx, text in enumerate(request.texts):
+            try:
+                # Call TikTok TTS API
+                loop = asyncio.get_event_loop()
+                audio_bytes = await loop.run_in_executor(
+                    executor,
+                    call_tiktok_tts_api,
+                    text,
+                    request.voice_id
+                )
+                
+                # Save audio file
+                audio_id = str(uuid.uuid4())
+                filename = f"{batch_id}_{idx}_{audio_id}.mp3"
+                filepath = AUDIO_DIR / filename
+                
+                with open(filepath, 'wb') as f:
+                    f.write(audio_bytes)
+                
+                # Get voice name
+                voice_name = next((v['name'] for v in VIETNAMESE_VOICES if v['id'] == request.voice_id), "Unknown")
+                
+                # Create audio record
+                audio_record = AudioRecord(
+                    id=audio_id,
+                    text=text[:100],
+                    voice_id=request.voice_id,
+                    voice_name=voice_name,
+                    speed=request.speed,
+                    filename=filename,
+                    file_url=f"/api/audio/{filename}"
+                )
+                
+                # Save to MongoDB
+                doc = audio_record.model_dump()
+                doc['created_at'] = doc['created_at'].isoformat()
+                doc['batch_id'] = batch_id
+                await db.audio_records.insert_one(doc)
+                
+                audios.append(audio_record)
+                
+            except Exception as e:
+                logging.error(f"Failed to generate audio for text {idx}: {str(e)}")
+                continue
+        
+        return BatchAudioResponse(
+            batch_id=batch_id,
+            audios=audios,
+            total=len(audios)
+        )
+        
+    except Exception as e:
+        logging.error(f"Batch TTS generation failed: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/audio/{filename}")
+async def get_audio(filename: str):
+    """Serve audio file"""
+    filepath = AUDIO_DIR / filename
+    if not filepath.exists():
+        raise HTTPException(status_code=404, detail="Audio file not found")
+    return FileResponse(filepath, media_type="audio/mpeg")
+
+@api_router.get("/history", response_model=List[AudioRecord])
+async def get_history(limit: int = 50):
+    """Get audio generation history"""
+    records = await db.audio_records.find(
+        {}, 
+        {"_id": 0}
+    ).sort("created_at", -1).limit(limit).to_list(limit)
     
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
+    # Convert ISO string timestamps back to datetime
+    for record in records:
+        if isinstance(record['created_at'], str):
+            record['created_at'] = datetime.fromisoformat(record['created_at'])
     
-    return status_checks
+    return records
 
 # Include the router in the main app
 app.include_router(api_router)
