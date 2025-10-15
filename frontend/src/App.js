@@ -3,6 +3,7 @@ import '@/App.css';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import LandingPage from '@/components/LandingPage';
 import TTSStudio from '@/components/TTSStudio';
+import { Toaster } from '@/components/ui/sonner';
 
 function App() {
   return (
@@ -13,6 +14,7 @@ function App() {
           <Route path="/studio" element={<TTSStudio />} />
         </Routes>
       </BrowserRouter>
+      <Toaster />
     </div>
   );
 }
