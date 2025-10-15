@@ -1,0 +1,53 @@
+{
+  "summary": {
+    "total_tests": 6,
+    "passed_tests": 4,
+    "failed_tests": 2,
+    "success_rate": 66.66666666666666,
+    "timestamp": "2025-10-15T14:11:14.777758"
+  },
+  "detailed_results": [
+    {
+      "test_name": "Health Check",
+      "success": true,
+      "details": "Status: 200, Message: TikTok TTS API - Si\u00eau Vip Pro",
+      "response_data": null,
+      "timestamp": "2025-10-15T14:11:13.616303"
+    },
+    {
+      "test_name": "Get Voices",
+      "success": true,
+      "details": "Found 4 voices, 4 Vietnamese voices",
+      "response_data": null,
+      "timestamp": "2025-10-15T14:11:13.656678"
+    },
+    {
+      "test_name": "Single TTS Generation",
+      "success": false,
+      "details": "Audio file not accessible: 405",
+      "response_data": null,
+      "timestamp": "2025-10-15T14:11:14.008225"
+    },
+    {
+      "test_name": "Batch TTS Generation",
+      "success": false,
+      "details": "First audio file not accessible: 405",
+      "response_data": null,
+      "timestamp": "2025-10-15T14:11:14.701612"
+    },
+    {
+      "test_name": "Get History",
+      "success": true,
+      "details": "Retrieved 10 history records",
+      "response_data": null,
+      "timestamp": "2025-10-15T14:11:14.739877"
+    },
+    {
+      "test_name": "Audio Serving",
+      "success": true,
+      "details": "Correctly returned 404 for non-existent file: non_existent_file.mp3",
+      "response_data": null,
+      "timestamp": "2025-10-15T14:11:14.776883"
+    }
+  ]
+}
